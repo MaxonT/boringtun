@@ -1,0 +1,19 @@
+name: peer regression
+on:
+  push:
+    branches: ['tmp/ci-*']
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prepare tunnel device
+        run: |
+          sudo mkdir -p /dev/net
+          test -c /dev/net/tun || sudo mknod /dev/net/tun c 10 200
+      - name: Run project tests
+        run: cargo test -p boringtun
+      - name: Run regression
+        run: sudo env PATH="$PATH" HOME="$HOME" cargo test -p boringtun --features device test_peer_ -- --ignored --nocapture
