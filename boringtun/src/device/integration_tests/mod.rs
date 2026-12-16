@@ -473,6 +473,27 @@ mod tests {
 
     #[test]
     #[ignore]
+    fn test_peer_before_private_key_returns_error() {
+        let wg = WGHandle::init("192.0.2.0".parse().unwrap(), "::2".parse().unwrap());
+        let peer_key = PublicKey::from(&StaticSecret::random_from_rng(OsRng));
+        let peer = format!("public_key={}", encode(peer_key.as_bytes()));
+
+        assert_eq!(wg.wg_set(&format!("{}\nremove=true", peer)), "errno=0\n\n");
+        assert_eq!(wg.wg_set(&peer), format!("errno={}\n\n", libc::EINVAL));
+        assert_eq!(
+            wg.wg_set(&format!("{}\n{}", peer, peer)),
+            format!("errno={}\n\n", libc::EINVAL)
+        );
+        assert!(wg.wg_get().ends_with("errno=0\n\n"));
+        assert_eq!(
+            wg.wg_set_key(StaticSecret::random_from_rng(OsRng)),
+            "errno=0\n\n"
+        );
+        assert_eq!(wg.wg_set(&peer), "errno=0\n\n");
+    }
+
+    #[test]
+    #[ignore]
     /// Test if wireguard starts and creates a unix socket that we can use to set settings
     fn test_wireguard_set() {
         let port = next_port();
